@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101217">
+<link rel="icon" href="data:,">
+<title>GIGANOMER</title>
+<style>
+:root{color-scheme:dark;background:#101217;color:#f5f2e9;font:16px/1.5 system-ui}
+body{margin:0;min-height:100svh;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,#3a3021,transparent 58%)}
+main{padding:24px;max-width:320px}
+b{color:#f4cd84;font-size:23px;letter-spacing:3px}
+p{font-size:15px;margin-top:12px}
+</style></head>
+<body><main><b>GIGANOMER</b><p id="status">Открой личную ссылку целиком или отсканируй свой QR-код.</p></main>
+<script>
+(async()=>{
+ const fragment=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}$/.test(fragment)) return;
+ const status=document.getElementById('status');
+ status.textContent='Загружаем номера…';
+ try{
+   const raw=Uint8Array.from(atob(fragment.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
+   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+   const r=await fetch('./plates.bin',{referrerPolicy:'no-referrer'});
+   if(!r.ok)throw Error();
+   const bytes=new Uint8Array(await r.arrayBuffer());
+   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+   const html=new TextDecoder().decode(plain);
+   if('serviceWorker' in navigator){
+     const install=async()=>{
+       await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+       await navigator.serviceWorker.ready;
+     };
+     await Promise.race([install().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,6000))]);
+   }
+   document.open(); document.write(html); document.close();
+ }catch{
+   status.textContent='Проверь личную ссылку и подключение к интернету, затем обнови страницу.';
+ }
+})();
+</script></body></html>
