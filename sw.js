@@ -1,10 +1,10 @@
 const root=self.registration.scope;
-const cacheName='gn-pocket-v1-'+root;
+const cacheName='gn-pocket-v2-'+root;
 const page=new URL('./',root).href;
 const file=new URL('plates.bin',root).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);
-  await cache.addAll([page,file]);
+  await cache.addAll([page,file].map(url=>new Request(url,{cache:'reload'})));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
